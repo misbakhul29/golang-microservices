@@ -1,0 +1,281 @@
+syntax = "proto3";
+
+package auth.v1;
+
+option go_package = "github.com/misbakhul29/proto-contracts/auth/v1";
+
+import "google/api/annotations.proto";
+import "docs/openapi.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
+  info: {
+    title: "Auth Service API";
+    version: "1.0";
+  };
+  responses: {
+    key: "default";
+    value: {
+      description: "Default error response";
+      schema: {
+        json_schema: {
+          ref: ".docs.ErrorResponse";
+        }
+      }
+    }
+  };
+  schemes: HTTP;
+};
+
+service AuthService {
+  // Traditional Email/Password
+  rpc Register(RegisterRequest) returns (RegisterResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/register"
+      body: "*"
+    };
+  }
+
+  rpc Login(LoginRequest) returns (LoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/login"
+      body: "*"
+    };
+  }
+
+  // OAuth / SSO
+  rpc OAuthLogin(OAuthLoginRequest) returns (LoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/oauth/login"
+      body: "*"
+    };
+  }
+
+  // WebAuthn / Passkeys
+  rpc WebAuthnRegisterStart(WebAuthnRegisterStartRequest) returns (WebAuthnRegisterStartResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/webauthn/register/start"
+      body: "*"
+    };
+  }
+
+  rpc WebAuthnRegisterFinish(WebAuthnRegisterFinishRequest) returns (WebAuthnRegisterFinishResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/webauthn/register/finish"
+      body: "*"
+    };
+  }
+
+  rpc WebAuthnLoginStart(WebAuthnLoginStartRequest) returns (WebAuthnLoginStartResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/webauthn/login/start"
+      body: "*"
+    };
+  }
+
+  rpc WebAuthnLoginFinish(WebAuthnLoginFinishRequest) returns (LoginResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/webauthn/login/finish"
+      body: "*"
+    };
+  }
+
+  // OTP / Verification / Reset Password
+  rpc SendVerification(SendVerificationRequest) returns (SendVerificationResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/verification/send"
+      body: "*"
+    };
+  }
+
+  rpc VerifyOTP(VerifyOTPRequest) returns (VerifyOTPResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/verification/verify"
+      body: "*"
+    };
+  }
+
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/password/reset"
+      body: "*"
+    };
+  }
+
+  // Session Management
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/refresh"
+      body: "*"
+    };
+  }
+
+  rpc Logout(LogoutRequest) returns (LogoutResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth/logout"
+      body: "*"
+    };
+  }
+
+  rpc GetMe(GetMeRequest) returns (GetMeResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/auth/me"
+    };
+  }
+
+  // Admin / Internal Endpoints
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/auth/users"
+    };
+  }
+}
+
+// === Messages ===
+
+// Traditional Registration
+message RegisterRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message RegisterResponse {
+  string id = 1;
+  string email = 2;
+  string status = 3;
+}
+
+// Traditional Login
+message LoginRequest {
+  string email = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  string session_id = 3;
+}
+
+// OAuth / SSO
+message OAuthLoginRequest {
+  string provider = 1; // "google", "apple", "github"
+  string provider_token = 2; // ID Token or Access Token from provider
+}
+
+// WebAuthn
+message WebAuthnRegisterStartRequest {
+  string email = 1;
+}
+
+message WebAuthnRegisterStartResponse {
+  string creation_options_json = 1;
+}
+
+message WebAuthnRegisterFinishRequest {
+  string email = 1;
+  string credential_creation_response_json = 2;
+  string device_name = 3;
+}
+
+message WebAuthnRegisterFinishResponse {
+  bool success = 1;
+}
+
+message WebAuthnLoginStartRequest {
+  string email = 1;
+}
+
+message WebAuthnLoginStartResponse {
+  string request_options_json = 1;
+}
+
+message WebAuthnLoginFinishRequest {
+  string email = 1;
+  string credential_assertion_response_json = 2;
+}
+
+// Verification & OTP
+message SendVerificationRequest {
+  string identifier = 1; // e.g. email address
+  string type = 2; // "email_verify", "password_reset", "login_otp", "magic_link"
+}
+
+message SendVerificationResponse {
+  bool success = 1;
+}
+
+message VerifyOTPRequest {
+  string identifier = 1;
+  string type = 2;
+  string code = 3;
+}
+
+message VerifyOTPResponse {
+  bool success = 1;
+  string verification_token = 2; // Used for chaining (like reset password) or as auth token
+}
+
+message ResetPasswordRequest {
+  string verification_token = 1; // Token received from VerifyOTP
+  string new_password = 2;
+}
+
+message ResetPasswordResponse {
+  bool success = 1;
+}
+
+// Session Management
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+}
+
+message LogoutRequest {
+  string refresh_token = 1;
+}
+
+message LogoutResponse {
+  bool success = 1;
+}
+
+// Account Info
+message LinkedAccount {
+  string provider = 1;
+  string provider_account_id = 2;
+  string email = 3;
+}
+
+message GetMeRequest {}
+
+message GetMeResponse {
+  string id = 1;
+  string email = 2;
+  bool email_verified = 3;
+  string status = 4;
+  string created_at = 5;
+  string last_login_at = 6;
+  bool mfa_enabled = 7;
+  repeated LinkedAccount linked_accounts = 8;
+}
+
+message ListUsersRequest {
+  int32 page = 1;
+  int32 limit = 2;
+  string status = 3; // optional filter
+}
+
+message ListUsersResponse {
+  repeated UserData users = 1;
+  int32 total_count = 2;
+}
+
+message UserData {
+  string id = 1;
+  string email = 2;
+  string status = 3;
+}

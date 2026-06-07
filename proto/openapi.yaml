@@ -1,0 +1,9 @@
+  swagger: "2.0"
+  info:
+    title: "gRPC API"
+    version: "1.0"
+    description: "Global API Documentation for gRPC System."
+    contact:
+      name: "gRPC Project"
+      url: "https://github.com/misbakhul29"
+      email: "your.email@example.com"

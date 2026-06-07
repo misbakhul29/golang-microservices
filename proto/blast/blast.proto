@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package blast.v1;
+
+option go_package = "github.com/misbakhul29/proto-contracts/blast;blastv1";
+
+import "google/api/annotations.proto";
+import "docs/openapi.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
+  info: {
+    title: "Blast Service API";
+    version: "1.0";
+  };
+  responses: {
+    key: "default";
+    value: {
+      description: "Default error response";
+      schema: {
+        json_schema: {
+          ref: ".docs.ErrorResponse";
+        }
+      }
+    }
+  };
+  schemes: HTTP;
+};
+
+service BlastService {
+  rpc HealthCheck(HealthCheckRequest) returns (HealthCheckResponse);
+
+  rpc SendBlast(SendBlastRequest) returns (SendBlastResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/blast/send"
+      body: "*"
+    };
+  }
+}
+
+message HealthCheckRequest {}
+
+message HealthCheckResponse {
+  string status = 1;
+}
+
+message SendBlastRequest {
+  string target = 1; // "all" or specific email address
+  string subject = 2;
+  string body = 3; // HTML allowed
+}
+
+message SendBlastResponse {
+  bool success = 1;
+  string message = 2;
+}

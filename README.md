@@ -1,159 +1,79 @@
-# Turborepo starter
+# Golang Microservices
 
-This Turborepo starter is maintained by the Turborepo core team.
+Sebuah arsitektur peladen berbasis *Microservices* tangguh dan berskala besar yang digerakkan oleh **Golang** dan **gRPC**, terintegrasi dengan mulus ke antarmuka klien **Next.js** modern. Repositori ini merangkum rancangan sistem asinkron tingkat produksi (*production-grade*) lengkap dengan penanganan API Gateway, Otentikasi Sesi, Komunikasi Antarservis, hingga Antrean Pengiriman (*Message Queue*).
 
-## Using this example
+## 🏢 Arsitektur Sistem
 
-Run the following command:
+Seluruh lalu lintas klien eksternal dikelola dan disanitasi secara terpusat oleh **gRPC-Gateway** (REST API) sebelum diterjemahkan menjadi protokol biner super cepat (Protobuf) menuju jaringan *microservices* internal.
 
-```sh
-npx create-turbo@latest
+```text
+[ Web Frontend (Next.js) ]
+            │
+            ▼ (HTTP/REST JSON)
+    ┌────────────────┐
+    │  gRPC-Gateway  │ ──> (Auto-generated Swagger UI)
+    └────────────────┘
+            │ (gRPC / Protobuf)
+    ┌───────┼───────┐
+    ▼       ▼       ▼
+ ┌────┐  ┌────┐  ┌─────┐
+ │Auth│  │User│  │Blast│
+ └────┘  └────┘  └─────┘
+    │       │       │
+  (DB)    (DB)  (RabbitMQ)
 ```
 
-## What's inside?
+## 🧩 Ekosistem Layanan (*Services*)
 
-This Turborepo includes the following packages/apps:
+Proyek ini dipisah menjadi beberapa modul repositori monorepo yang independen, masing-masing memegang wilayah kekuasaannya (*Bounded Context*):
 
-### Apps and Packages
+1. **[gRPC-Gateway](./grpc-gateway/)**: *Entry point* yang melayani HTTP REST. Menerjemahkan otomatis lalu lintas JSON klien menjadi pemanggilan RPC *backend*, serta menyajikan dokumentasi Swagger secara lahiriah.
+2. **[Auth Service](./auth-service/)**: Benteng keamanan yang mengelola *Sign Up*, pembuatan JWT *Access/Refresh Tokens*, integrasi Redis untuk *Blacklisting*, serta validasi kode OTP.
+3. **[User Service](./user-service/)**: Layanan pengelola entitas *User*, mengurus operasi CRUD profil dan penyimpanan informasi identitas inti ke dalam PostgreSQL.
+4. **[Blast Service](./blast-service/)**: Pabrik notifikasi asinkron yang bergantung pada RabbitMQ. Bertugas menelan beban lalu lintas pengiriman massal (*broadcast*) maupun surel transaksional via protokol SMTP secara aman dan tidak menghalangi kinerja API.
+5. **[Frontend](./frontend/)**: Antarmuka *Web* (*Client-Side*) responsif berbasis Next.js App Router dan Mantine UI. Dilengkapi *NextAuth* (Auth.js v5) dan perlindungan berlapis di Middleware.
+6. **[Proto Contracts](./proto/)**: Sumber kebenaran (*Single Source of Truth*) berupa berkas-berkas `.proto` yang mendikte antarmuka pertukaran pesan seluruh peladen gRPC lintas-bahasa.
 
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
+## 🛠 Teknologi & *Tech Stack*
 
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
+- **Bahasa Utama**: Go (Golang) `v1.23` & TypeScript
+- **Komunikasi Transport**: gRPC & REST (grpc-gateway)
+- **Message Broker**: RabbitMQ
+- **Basis Data**: PostgreSQL (via GORM)
+- **Cache & In-Memory Data**: Redis
+- **Antarmuka Web**: Next.js 15, Mantine UI, Framer Motion
+- **Otentikasi**: JWT, Auth.js v5 (NextAuth), Bcrypt
 
-### Utilities
+## 🚀 Panduan Menjalankan (Development)
 
-This Turborepo has some additional tools already setup for you:
+Untuk memutar seluruh mesin di lingkungan lokal, pastikan Anda memiliki **PostgreSQL**, **Redis**, dan **RabbitMQ** yang aktif.
 
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
+1. Lakukan instalasi di *folder* kontrak:
+   ```bash
+   cd proto && go mod tidy
+   ```
+2. Jalankan perintah pengembangan pada masing-masing layanan:
+   ```bash
+   # Terminal 1 (Auth)
+   cd auth-service && air
+   
+   # Terminal 2 (User)
+   cd user-service && air
+   
+   # Terminal 3 (Blast)
+   cd blast-service && air
+   
+   # Terminal 4 (Gateway)
+   cd grpc-gateway && air
+   ```
+3. Nyalakan antarmuka visual di *browser*:
+   ```bash
+   # Terminal 5 (Frontend)
+   cd frontend && pnpm dev
+   ```
 
-### Build
+> *Catatan: Pastikan Anda telah membuat fail `.env` pada masing-masing layanan dengan menyalin rujukan dari `example.env` (atau `.env.example`).*
 
-To build all apps and packages, run the following command:
+## 🛡 Prinsip Pengembangan (Clean Architecture)
 
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo build
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo build
-pnpm dlx turbo build
-pnpm exec turbo build
-```
-
-You can build a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo build --filter=docs
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
-
-### Develop
-
-To develop all apps and packages, run the following command:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo dev
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo dev
-pnpm exec turbo dev
-pnpm exec turbo dev
-```
-
-You can develop a specific package by using a [filter](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters):
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo dev --filter=web
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
-
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed (recommended):
-
-```sh
-cd my-turborepo
-turbo login
-```
-
-Without global `turbo`, use your package manager:
-
-```sh
-cd my-turborepo
-npx turbo login
-pnpm exec turbo login
-pnpm exec turbo login
-```
-
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-With [global `turbo`](https://turborepo.dev/docs/getting-started/installation#global-installation) installed:
-
-```sh
-turbo link
-```
-
-Without global `turbo`:
-
-```sh
-npx turbo link
-pnpm exec turbo link
-pnpm exec turbo link
-```
-
-## Useful Links
-
-Learn more about the power of Turborepo:
-
-- [Tasks](https://turborepo.dev/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.dev/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.dev/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.dev/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.dev/docs/reference/configuration)
-- [CLI Usage](https://turborepo.dev/docs/reference/command-line-reference)
+Proyek ini secara kaku mengimplementasikan lapisan tanggung jawab yang dipisahkan (*Separation of Concerns*). Tidak ada bisnis logika (*Business Logic*) yang bocor ke dalam Pengendali (*Handler/Controller*). Repositori dan pialang pesan ditutupi oleh *Service Layer* mutlak guna menjamin skalabilitas, kemudahan pemeliharaan, serta kemudahan *Unit Testing*.

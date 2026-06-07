@@ -1,0 +1,173 @@
+syntax = "proto3";
+
+package user.v1;
+
+option go_package = "github.com/misbakhul29/proto-contracts/user/v1";
+
+import "google/api/annotations.proto";
+import "docs/openapi.proto";
+import "protoc-gen-openapiv2/options/annotations.proto";
+
+option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_swagger) = {
+  info: {
+    title: "User Profile Service API";
+    version: "1.0";
+  };
+  responses: {
+    key: "default";
+    value: {
+      description: "Default error response";
+      schema: {
+        json_schema: {
+          ref: ".docs.ErrorResponse";
+        }
+      }
+    }
+  };
+  schemes: HTTP;
+};
+
+service UserService {
+  rpc CreateProfile(CreateProfileRequest) returns (CreateProfileResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/profiles"
+      body: "*"
+    };
+  }
+
+  rpc GetProfile(GetProfileRequest) returns (GetProfileResponse) {
+    option (google.api.http) = {
+      get: "/api/v1/profiles/{user_id}"
+    };
+  }
+
+  rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/profiles/{user_id}"
+      body: "*"
+    };
+  }
+
+  rpc UpsertUserPreference(UpsertUserPreferenceRequest) returns (UpsertUserPreferenceResponse) {
+    option (google.api.http) = {
+      put: "/api/v1/profiles/{user_id}/preferences"
+      body: "*"
+    };
+  }
+
+  rpc AddAddress(AddAddressRequest) returns (AddAddressResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/profiles/{user_id}/addresses"
+      body: "*"
+    };
+  }
+}
+
+// === Messages ===
+
+message CreateProfileRequest {
+  string user_id = 1;
+  string username = 2;
+  string full_name = 3;
+}
+
+message CreateProfileResponse {
+  Profile profile = 1;
+}
+
+message GetProfileRequest {
+  string user_id = 1;
+}
+
+message GetProfileResponse {
+  Profile profile = 1;
+  UserPreference preference = 2;
+  repeated Address addresses = 3;
+  repeated SocialLink social_links = 4;
+}
+
+message UpdateProfileRequest {
+  string user_id = 1;
+  string username = 2;
+  string full_name = 3;
+  string avatar_url = 4;
+  string bio = 5;
+  string date_of_birth = 6;
+}
+
+message UpdateProfileResponse {
+  Profile profile = 1;
+}
+
+message UpsertUserPreferenceRequest {
+  string user_id = 1;
+  string language = 2;
+  string timezone = 3;
+  bool dark_mode = 4;
+}
+
+message UpsertUserPreferenceResponse {
+  UserPreference preference = 1;
+}
+
+message AddAddressRequest {
+  string user_id = 1;
+  string label = 2;
+  string recipient_name = 3;
+  string phone_number = 4;
+  string address_line_1 = 5;
+  string address_line_2 = 6;
+  string city = 7;
+  string province = 8;
+  string postal_code = 9;
+  string country = 10;
+  bool is_default = 11;
+}
+
+message AddAddressResponse {
+  Address address = 1;
+}
+
+// === Entities ===
+
+message Profile {
+  string user_id = 1;
+  string username = 2;
+  string full_name = 3;
+  string avatar_url = 4;
+  string bio = 5;
+  string date_of_birth = 6;
+  string created_at = 7;
+  string updated_at = 8;
+}
+
+message UserPreference {
+  string user_id = 1;
+  string language = 2;
+  string timezone = 3;
+  bool dark_mode = 4;
+}
+
+message Address {
+  string id = 1;
+  string user_id = 2;
+  string label = 3;
+  string recipient_name = 4;
+  string phone_number = 5;
+  string address_line_1 = 6;
+  string address_line_2 = 7;
+  string city = 8;
+  string province = 9;
+  string postal_code = 10;
+  string country = 11;
+  bool is_default = 12;
+  string created_at = 13;
+  string updated_at = 14;
+}
+
+message SocialLink {
+  string id = 1;
+  string user_id = 2;
+  string platform = 3;
+  string url = 4;
+}

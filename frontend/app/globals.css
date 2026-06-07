@@ -1,0 +1,13 @@
+/* Hallmark · component: globals · genre: modern-minimal · theme: pure mantine */
+html, body {
+  overflow-x: clip;
+  height: 100%;
+}
+
+#__next {
+  height: 100%;
+}
+
+.custom-input::placeholder {
+  color: var(--mantine-color-dark-5) !important;
+}
